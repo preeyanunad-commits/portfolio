@@ -1,0 +1,152 @@
+// Motion and click sounds for the portfolio.
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var root = document.documentElement;
+
+  // ---------- hero intro ----------
+  var hero = document.getElementById('top');
+  var h1 = hero && hero.querySelector('h1');
+  if (h1) {
+    var lines = h1.innerHTML.split(/<br\s*\/?>/i);
+    var n = 0;
+    h1.setAttribute('aria-label', h1.textContent.trim());
+    h1.innerHTML = lines.map(function (line) {
+      var chars = line.trim().split('').map(function (c) {
+        return '<span class="mx-ch" aria-hidden="true" style="--i:' + (n++) + '">' + (c === ' ' ? '&nbsp;' : c) + '</span>';
+      }).join('');
+      return '<span class="mx-line">' + chars + '</span>';
+    }).join('');
+  }
+  if (hero) {
+    var textCol = hero.querySelector('h1').parentElement;
+    Array.prototype.forEach.call(textCol.children, function (el, i) {
+      if (el.tagName !== 'H1') { el.classList.add('mx-fade'); el.style.setProperty('--d', (500 + i * 120) + 'ms'); }
+    });
+    var shapes = hero.querySelectorAll('[aria-hidden="true"][style*="position: absolute"]');
+    if (shapes[0]) shapes[0].classList.add('mx-float-c');
+    if (shapes[1]) shapes[1].classList.add('mx-float-a');
+    if (shapes[2]) shapes[2].classList.add('mx-float-b');
+    var photo = hero.querySelector('img');
+    if (photo) photo.classList.add('mx-photo');
+  }
+
+  // ---------- moving ribbon ----------
+  var overview = document.getElementById('overview');
+  if (overview) {
+    var words = ['Content Creator', 'Photographer', 'Video Editor', 'Event Production', 'Storytelling', 'Corporate Communications'];
+    var spans = words.concat(words).concat(words).concat(words).map(function (w) { return '<span>' + w + '</span>'; }).join('');
+    var bar = document.createElement('div');
+    bar.className = 'mx-marquee';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<div class="mx-track">' + spans + '</div>';
+    overview.parentNode.insertBefore(bar, overview);
+  }
+
+  // ---------- scroll progress + header shadow ----------
+  var progress = document.createElement('div');
+  progress.className = 'mx-progress';
+  document.body.appendChild(progress);
+  var header = document.querySelector('header');
+  function onScroll() {
+    var max = root.scrollHeight - window.innerHeight;
+    progress.style.transform = 'scaleX(' + (max > 0 ? window.scrollY / max : 0) + ')';
+    if (header) header.classList.toggle('mx-scrolled', window.scrollY > 10);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // ---------- scroll reveal ----------
+  if ('IntersectionObserver' in window) {
+    var targets = document.querySelectorAll(
+      'section:not(#top) h2, section:not(#top) h3, section:not(#top) p, section:not(#top) figure, ' +
+      'section:not(#top) .row-link, #overview [style*="border-radius: 24px"], #content article > div, ' +
+      '#experience [style*="padding: 28px 0"], #contact a, #event article > div > img'
+    );
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('mx-in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    Array.prototype.forEach.call(targets, function (el) {
+      if (el.closest('figure') && el.tagName !== 'FIGURE') return;
+      var sibs = Array.prototype.indexOf.call(el.parentElement.children, el);
+      el.style.setProperty('--d', Math.min(sibs, 6) * 90 + 'ms');
+      el.classList.add(el.tagName === 'IMG' ? 'mx-rv-img' : 'mx-rv');
+      io.observe(el);
+    });
+  }
+
+  // ---------- click sounds (Web Audio, no files) ----------
+  var ctx = null;
+  var soundOn = true;
+  try { soundOn = localStorage.getItem('mx-sound') !== 'off'; } catch (e) {}
+  function audio() {
+    if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, endFreq, dur, type, gain, delay) {
+    var a = audio(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function clickSound() { if (soundOn) tone(900, 420, 0.09, 'sine', 0.18); }
+  function softTick() { if (soundOn) tone(1500, 1200, 0.035, 'triangle', 0.035); }
+  function chime() { tone(660, 660, 0.18, 'sine', 0.14); tone(990, 990, 0.22, 'sine', 0.1, 0.09); }
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mx-sound';
+  btn.innerHTML = '<span class="mx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  function syncBtn() {
+    btn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    btn.setAttribute('aria-label', soundOn ? 'ปิดเสียงคลิก' : 'เปิดเสียงคลิก');
+    btn.title = btn.getAttribute('aria-label');
+  }
+  syncBtn();
+  btn.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    soundOn = !soundOn;
+    try { localStorage.setItem('mx-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+    syncBtn();
+    if (soundOn) chime();
+  });
+  document.body.appendChild(btn);
+
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest('a, button, video')) clickSound();
+    if (!reduce.matches) {
+      var r = document.createElement('span');
+      r.className = 'mx-ripple';
+      r.style.left = ev.clientX + 'px'; r.style.top = ev.clientY + 'px';
+      document.body.appendChild(r);
+      setTimeout(function () { r.remove(); }, 650);
+    }
+  });
+
+  // ---------- cursor follower (mouse only) ----------
+  if (finePointer.matches) {
+    var cur = document.createElement('div');
+    cur.className = 'mx-cursor';
+    document.body.appendChild(cur);
+    var mx = -100, my = -100, cx = -100, cy = -100, lastHot = null;
+    document.addEventListener('mouseleave', function () { cur.classList.remove('mx-on'); });
+    document.addEventListener('mousemove', function (e) {
+      mx = e.clientX; my = e.clientY;
+      if (!cur.classList.contains('mx-on')) { cx = mx; cy = my; cur.classList.add('mx-on'); }
+      var hot = e.target.closest('a, button, video, .row-link');
+      cur.classList.toggle('mx-hot', !!hot);
+      if (hot && hot !== lastHot) softTick();
+      lastHot = hot;
+    });
+    (function loop() {
+      if (reduce.matches) { cx = mx; cy = my; } else { cx += (mx - cx) * 0.2; cy += (my - cy) * 0.2; }
+      cur.style.left = cx + 'px'; cur.style.top = cy + 'px';
+      requestAnimationFrame(loop);
+    })();
+  }
+})();
