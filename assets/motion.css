@@ -35,6 +35,34 @@ header.mx-scrolled{box-shadow:0 6px 24px rgba(74,31,27,.10)}
 @keyframes mx-spin{0%,100%{transform:rotate(45deg)}50%{transform:rotate(90deg) translateY(-6px)}}
 .mx-par{transition:translate .6s cubic-bezier(.16,1,.3,1)}
 
+/* hero photo frame: the arch clips the picture, which slowly pulls back */
+.mx-frame{position:relative;display:block;width:100%;aspect-ratio:4/5;border-radius:180px 180px 24px 24px;border:2px solid #4A1F1B;box-sizing:border-box;overflow:hidden;background:#4A1F1B}
+.mx-frame img{display:block;width:100%;height:100%;object-fit:cover;border:0!important;border-radius:0!important;aspect-ratio:auto!important;animation:mx-pull 6s cubic-bezier(.16,1,.3,1) .5s both}
+@keyframes mx-pull{from{transform:scale(1.22)}to{transform:scale(1.02)}}
+.mx-frame.mx-photo{animation:mx-wipe2 1.4s cubic-bezier(.76,0,.24,1) .45s both}
+@keyframes mx-wipe2{from{clip-path:inset(100% 0 0 0 round 180px 180px 24px 24px)}to{clip-path:inset(0 0 0 0 round 180px 180px 24px 24px)}}
+
+/* frosted glass note: lands big and soft, shrinks into place, then writes itself */
+.mx-glass{position:absolute;left:18px;right:40px;bottom:34px;z-index:2;padding:16px 18px 14px;border-radius:20px;color:#FFFDF6;
+  background:rgba(74,31,27,.30);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 12px 32px rgba(46,20,16,.22);transform-origin:30% 100%;
+  animation:mx-glass 1.5s cubic-bezier(.16,1,.3,1) 1.3s both}
+@keyframes mx-glass{from{opacity:0;transform:translate(-6%,-34%) scale(1.45);border-radius:34px}to{opacity:1;transform:none;border-radius:20px}}
+.mx-glass q{display:block;quotes:none;font-family:Prompt,sans-serif;font-size:14px;line-height:1.6;font-weight:400;text-shadow:0 1px 8px rgba(46,20,16,.35)}
+.mx-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.mx-w>span{display:inline-block;animation:mx-word .7s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d)}
+@keyframes mx-word{from{transform:translateY(105%);opacity:0;filter:blur(4px)}to{transform:none;opacity:1;filter:none}}
+.mx-who{display:flex;align-items:center;gap:10px;margin-top:12px;animation:mx-fade .8s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d)}
+.mx-who b{width:28px;height:28px;border-radius:50%;background:#E3B341;color:#4A1F1B;font:600 11px 'Inter Tight',sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
+.mx-who span{font-size:12px;line-height:1.35;opacity:.92}
+.mx-who svg{margin-left:auto;width:18px;height:18px;fill:#FFFDF6;animation:mx-heart .9s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--d) + .35s)}
+@keyframes mx-heart{0%{transform:scale(0)}60%{transform:scale(1.35);fill:#EBC3B8}100%{transform:scale(1)}}
+@media (max-width:420px){.mx-glass{left:12px;right:32px;bottom:32px;padding:13px 14px 12px}.mx-glass q{font-size:13px}}
+
+/* on phones the photo sits below the fold: hold its animation until it scrolls into view */
+#top{overflow-x:clip}
+.mx-hold,.mx-hold *{animation-play-state:paused!important}
+
 /* moving ribbon under the hero */
 .mx-marquee{background:#4A1F1B;color:#FDF7E4;overflow:hidden;border-top:2px solid #4A1F1B;white-space:nowrap}
 .mx-track{display:inline-flex;gap:0;animation:mx-scroll 28s linear infinite;padding:18px 0}
@@ -88,7 +116,7 @@ a[href^="#"]:active,a[href^="mailto"]:active,a[href^="tel"]:active{transform:sca
 @keyframes mx-eq{0%,100%{height:5px}50%{height:18px}}
 
 @media (prefers-reduced-motion: reduce){
-  .mx-ch,.mx-fade,.mx-eyebrow,.mx-pill,.mx-photo,.mx-block,.mx-badge,.mx-float-a,.mx-float-b,.mx-track,.mx-sound .mx-bars i{animation:none!important}
+  .mx-ch,.mx-fade,.mx-frame img,.mx-glass,.mx-w>span,.mx-who,.mx-who svg,.mx-eyebrow,.mx-pill,.mx-photo,.mx-block,.mx-badge,.mx-float-a,.mx-float-b,.mx-track,.mx-sound .mx-bars i{animation:none!important}
   .mx-rv,.mx-rv-img{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}
   .mx-cursor,.mx-ripple{display:none}
   .mx-float-b{transform:rotate(45deg)}

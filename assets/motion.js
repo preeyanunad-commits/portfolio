@@ -32,9 +32,42 @@
     if (shapes[2]) shapes[2].classList.add('mx-float-b');
     var photo = hero.querySelector('img');
     if (photo) {
-      photo.classList.add('mx-photo');
-      var badge = photo.nextElementSibling;
-      if (badge) badge.classList.add('mx-badge');
+      // wrap the picture so it can zoom inside the arch
+      var frame = document.createElement('div');
+      frame.className = 'mx-frame mx-photo';
+      photo.parentNode.insertBefore(frame, photo);
+      frame.appendChild(photo);
+      var badge = frame.nextElementSibling;
+      if (badge) badge.style.display = 'none';
+      // glass note, written word by word
+      var quote = 'ทุกภาพมีเรื่องเล่า — หน้าที่ของฉัน|คือเล่าให้ถึงคนดู'; // | marks the line break
+      // Thai has no spaces between words, so let the browser find word breaks
+      var parts = window.Intl && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(quote), function (x) { return x.segment; })
+        : quote.split(/(\s+)/);
+      var t = 2.05, k = 0, step = 0.11;
+      var html = parts.map(function (w) {
+        if (w === '|') return '<br>';
+        if (/^\s+$/.test(w)) return w;
+        return '<span class="mx-w"><span style="--d:' + (t + (k++) * step).toFixed(2) + 's">' + w + '</span></span>';
+      }).join('');
+      var words = { length: k };
+      var glass = document.createElement('div');
+      glass.className = 'mx-glass';
+      glass.innerHTML = '<q>' + html + '</q>' +
+        '<div class="mx-who" style="--d:' + (t + words.length * step + 0.15).toFixed(2) + 's"><b>PI</b>' +
+        '<span>Preeyanun Inta<br>Bangkok, Thailand</span>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.5h2c.7-1.3 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>';
+      frame.parentNode.appendChild(glass);
+      photo = frame;
+      var stage = frame.parentNode;
+      if ('IntersectionObserver' in window && stage.getBoundingClientRect().top > window.innerHeight * 0.6) {
+        stage.classList.add('mx-hold');
+        var hold = new IntersectionObserver(function (es) {
+          if (es[0].isIntersecting) { stage.classList.remove('mx-hold'); hold.disconnect(); }
+        }, { threshold: 0.35 });
+        hold.observe(stage);
+      }
     }
     // gentle parallax: shapes drift against the mouse, at different depths
     if (finePointer.matches && !reduce.matches) {
