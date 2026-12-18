@@ -20,15 +20,35 @@
   }
   if (hero) {
     var textCol = hero.querySelector('h1').parentElement;
-    Array.prototype.forEach.call(textCol.children, function (el, i) {
-      if (el.tagName !== 'H1') { el.classList.add('mx-fade'); el.style.setProperty('--d', (500 + i * 120) + 'ms'); }
-    });
+    var kids = textCol.children;
+    if (kids[0]) kids[0].classList.add('mx-eyebrow');
+    var pills = kids[2] ? kids[2].children : [];
+    Array.prototype.forEach.call(pills, function (p, i) { p.classList.add('mx-pill'); p.style.setProperty('--d', (900 + i * 80) + 'ms'); });
+    if (kids[3]) { kids[3].classList.add('mx-fade'); kids[3].style.setProperty('--d', '1150ms'); }
+    if (kids[4]) { kids[4].classList.add('mx-fade'); kids[4].style.setProperty('--d', '1300ms'); }
     var shapes = hero.querySelectorAll('[aria-hidden="true"][style*="position: absolute"]');
-    if (shapes[0]) shapes[0].classList.add('mx-float-c');
+    if (shapes[0]) shapes[0].classList.add('mx-block');
     if (shapes[1]) shapes[1].classList.add('mx-float-a');
     if (shapes[2]) shapes[2].classList.add('mx-float-b');
     var photo = hero.querySelector('img');
-    if (photo) photo.classList.add('mx-photo');
+    if (photo) {
+      photo.classList.add('mx-photo');
+      var badge = photo.nextElementSibling;
+      if (badge) badge.classList.add('mx-badge');
+    }
+    // gentle parallax: shapes drift against the mouse, at different depths
+    if (finePointer.matches && !reduce.matches) {
+      var layers = [[shapes[0], 6], [shapes[1], -14], [shapes[2], 18], [photo, -4]];
+      layers.forEach(function (l) { if (l[0]) l[0].classList.add('mx-par'); });
+      hero.addEventListener('mousemove', function (e) {
+        var r = hero.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        layers.forEach(function (l) { if (l[0]) l[0].style.translate = (x * l[1]).toFixed(1) + 'px ' + (y * l[1]).toFixed(1) + 'px'; });
+      });
+      hero.addEventListener('mouseleave', function () {
+        layers.forEach(function (l) { if (l[0]) l[0].style.translate = '0px 0px'; });
+      });
+    }
   }
 
   // ---------- moving ribbon ----------
@@ -138,8 +158,9 @@
     document.addEventListener('mousemove', function (e) {
       mx = e.clientX; my = e.clientY;
       if (!cur.classList.contains('mx-on')) { cx = mx; cy = my; cur.classList.add('mx-on'); }
-      var hot = e.target.closest('a, button, video, .row-link');
+      var hot = e.target.closest('a, button, .row-link');
       cur.classList.toggle('mx-hot', !!hot);
+      cur.classList.toggle('mx-off', !!e.target.closest('video'));
       if (hot && hot !== lastHot) softTick();
       lastHot = hot;
     });
