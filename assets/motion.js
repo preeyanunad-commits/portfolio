@@ -85,13 +85,7 @@
 
   // ---------- self-written notes beside each section's heading ----------
   var NOTES = {
-    overview:   ['ทุกภาพมีเรื่องเล่า —|หน้าที่ของฉันคือเล่าให้ถึงคนดู', 'Content Creator'],
-    video:      ['ตัดต่อให้คนดูรู้สึกเหมือน|ได้อยู่ในวันนั้นด้วยกัน', 'Video Editor'],
-    photo:      ['รอยยิ้มที่จริงที่สุด|มักเกิดตอนไม่มีใครตั้งท่า', 'Photographer'],
-    content:    ['เขียนให้คนอ่านจนจบ|แล้วอยากรู้จักแบรนด์มากขึ้น', 'Content Creator'],
-    event:      ['งานดี ๆ เริ่มจากหลังเวที —|ทุกคิวต้องพร้อมก่อนไฟจะเปิด', 'Event Production'],
-    experience: ['ทุกที่ที่ทำงานสอนวิธีเล่าเรื่อง|ให้ตรงใจคนดูมากขึ้น', 'Corporate Communications'],
-    contact:    ['มีเรื่องอยากเล่า? —|ทักมาคุยกันได้เลย', 'Bangkok, Thailand']
+    overview: ['ทุกภาพมีเรื่องเล่า —|หน้าที่ของฉันคือเล่าให้ถึงคนดู', 'Content Creator']
   };
   var dark = { video: 1, event: 1, contact: 1 };
   var noteIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
@@ -131,12 +125,119 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  // ---------- glass tags on the work pictures ----------
+  // a small frosted label lands on a picture and writes itself when the picture scrolls into view
+  var tagIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('mx-hold'); tagIO.unobserve(e.target); } });
+  }, { threshold: 0.55 }) : null;
+  function tag(host, title, sub, opts) {
+    opts = opts || {};
+    var w = writeWords(title, 0.55, 0.08);
+    var t = document.createElement('div');
+    t.className = 'mx-tag mx-hold' + (opts.pos ? ' mx-' + opts.pos : '') + (opts.light ? ' mx-tag-light' : '');
+    t.setAttribute('aria-hidden', 'true');
+    t.innerHTML = (opts.live ? '<i class="mx-live"></i>' : '') + '<span class="mx-tag-t">' + w.html + '</span>' +
+      (sub ? '<span class="mx-tag-s" style="--d:' + (w.end + 0.1).toFixed(2) + 's">' + sub + '</span>' : '');
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.appendChild(t);
+    if (tagIO) tagIO.observe(t); else t.classList.remove('mx-hold');
+    return t;
+  }
+  // wrap a bare <img> so a tag can sit on top of it; the wrapper takes over the img's flex sizing
+  function wrapPic(img) {
+    var box = document.createElement('div');
+    box.className = 'mx-pic';
+    ['flex', 'minWidth', 'alignSelf'].forEach(function (k) { if (img.style[k]) { box.style[k] = img.style[k]; img.style[k] = ''; } });
+    if (!box.style.alignSelf) box.style.alignSelf = 'flex-start'; // hug the picture so a tag sits on it
+    img.parentNode.insertBefore(box, img);
+    box.appendChild(img);
+    img.style.width = '100%';
+    if (img.style.alignSelf === '' && box.style.alignSelf === 'stretch') img.style.height = '100%';
+    return box;
+  }
+
+  // content: a tag on each coloured picture panel, and the panels tilt toward the mouse
+  var panels = document.querySelectorAll('#content article > div[style*="border-radius: 28px"]');
+  var panelTags = [['เครือเพจ ชีวิตติดรีวิว', '4 เพจ · Editor · Content · Graphic'], ['BN Gloves × 7-11', 'Public Relations'], ['Circularity Quest', 'PTT · PRISM · Game Campaign']];
+  Array.prototype.forEach.call(panels, function (p, i) {
+    if (panelTags[i]) tag(p, panelTags[i][0], panelTags[i][1], { light: true });
+    p.classList.add('mx-tilt');
+  });
+
+  // event: tags on the pictures, behind-the-scenes laid out as a staggered strip
+  var ev = document.getElementById('event');
+  if (ev) {
+    var evTags = {
+      'forum-poster': ['Key Visual', 'Petroleum Outlook Forum 2022', { pos: 'tl' }],
+      'forum-live':   ['LIVE · ถ่ายทอดสด', 'Facebook & YouTube · PRISM', { live: true }],
+      'she-1':        ['ภาพยนตร์ SHE', 'ร่วมเขียนบท · Costume · Make-up'],
+      'she-2':        ['สุพรรณหงส์ ครั้งที่ 27', 'ทีมภาพยนตร์ SHE']
+    };
+    Array.prototype.forEach.call(ev.querySelectorAll('img'), function (img) {
+      var key = (img.getAttribute('src') || '').replace(/^.*\//, '').replace(/\.\w+$/, '');
+      var box = wrapPic(img);
+      if (/^bts-/.test(key)) {
+        box.classList.add('mx-bts');
+        tag(box, img.alt, 'เบื้องหลัง 0' + key.slice(4));
+      } else if (evTags[key]) {
+        tag(box, evTags[key][0], evTags[key][1], evTags[key][2]);
+      }
+      box.classList.add('mx-px');
+      box.dataset.speed = /^bts-/.test(key) ? (key.slice(-1) % 2 ? '0.06' : '-0.06') : '0.03';
+    });
+    var strip = ev.querySelector('.mx-bts');
+    if (strip) strip.parentElement.classList.add('mx-bts-row');
+  }
+
+  // video: a glass title on the main film and a number on each reel; they step aside once a video plays
+  var vids = document.querySelectorAll('#video video');
+  Array.prototype.forEach.call(vids, function (v, i) {
+    var box = document.createElement('div');
+    box.className = 'mx-vbox';
+    v.parentNode.insertBefore(box, v);
+    box.appendChild(v);
+    var t = i === 0 ? tag(box, 'สารคดีกิจกรรมคณะสี', 'Documentary · Teams', { pos: 'tl' })
+                    : tag(box, 'Reel 0' + i, '', { pos: 'tl' });
+    v.addEventListener('play', function () { t.classList.add('mx-gone'); });
+    v.addEventListener('pause', function () { if (v.currentTime === 0 || v.ended) t.classList.remove('mx-gone'); });
+  });
+
+  // scroll parallax (pictures drift at slightly different speeds)
+  var pxEls = document.querySelectorAll('.mx-px');
+  if (pxEls.length && !reduce.matches) {
+    var ticking = false;
+    var runPx = function () {
+      ticking = false;
+      var vh = window.innerHeight;
+      Array.prototype.forEach.call(pxEls, function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) return;
+        var off = (r.top + r.height / 2 - vh / 2) * parseFloat(el.dataset.speed || 0.04);
+        el.style.translate = '0 ' + off.toFixed(1) + 'px';
+      });
+    };
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(runPx); } }, { passive: true });
+    runPx();
+  }
+
+  // tilt toward the mouse
+  if (finePointer.matches && !reduce.matches) {
+    Array.prototype.forEach.call(document.querySelectorAll('.mx-tilt'), function (el) {
+      el.addEventListener('mousemove', function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 8).toFixed(2) + 'deg');
+        el.style.setProperty('--rx', (((e.clientY - r.top) / r.height - 0.5) * -8).toFixed(2) + 'deg');
+      });
+      el.addEventListener('mouseleave', function () { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
+    });
+  }
+
   // ---------- scroll reveal ----------
   if ('IntersectionObserver' in window) {
     var targets = document.querySelectorAll(
       'section:not(#top) h2, section:not(#top) h3, section:not(#top) p, section:not(#top) figure, ' +
       'section:not(#top) .row-link, #overview [style*="border-radius: 24px"], #content article > div, ' +
-      '#experience [style*="padding: 28px 0"], #contact a, #event article > div > img'
+      '#experience [style*="padding: 28px 0"], #contact a, .mx-pic > img'
     );
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -147,7 +248,7 @@
       if (el.closest('figure') && el.tagName !== 'FIGURE') return;
       var sibs = Array.prototype.indexOf.call(el.parentElement.children, el);
       el.style.setProperty('--d', Math.min(sibs, 6) * 90 + 'ms');
-      el.classList.add(el.tagName === 'IMG' ? 'mx-rv-img' : 'mx-rv');
+      el.classList.add(el.tagName === 'IMG' ? 'mx-rv-img' : el.tagName === 'H2' ? 'mx-rv-h' : 'mx-rv');
       io.observe(el);
     });
   }
