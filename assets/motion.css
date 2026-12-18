@@ -42,25 +42,28 @@ header.mx-scrolled{box-shadow:0 6px 24px rgba(74,31,27,.10)}
 .mx-frame.mx-photo{animation:mx-wipe2 1.4s cubic-bezier(.76,0,.24,1) .45s both}
 @keyframes mx-wipe2{from{clip-path:inset(100% 0 0 0 round 180px 180px 24px 24px)}to{clip-path:inset(0 0 0 0 round 180px 180px 24px 24px)}}
 
-/* frosted glass note: lands big and soft, shrinks into place, then writes itself */
-.mx-glass{position:absolute;left:18px;right:40px;bottom:34px;z-index:2;padding:16px 18px 14px;border-radius:20px;color:#FFFDF6;
-  background:rgba(74,31,27,.30);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
-  border:1px solid rgba(255,255,255,.28);box-shadow:0 12px 32px rgba(46,20,16,.22);transform-origin:30% 100%;
-  animation:mx-glass 1.5s cubic-bezier(.16,1,.3,1) 1.3s both}
-@keyframes mx-glass{from{opacity:0;transform:translate(-6%,-34%) scale(1.45);border-radius:34px}to{opacity:1;transform:none;border-radius:20px}}
-.mx-glass q{display:block;quotes:none;font-family:Prompt,sans-serif;font-size:14px;line-height:1.6;font-weight:400;text-shadow:0 1px 8px rgba(46,20,16,.35)}
-.mx-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+/* frosted note beside a heading: lands soft and large, shrinks into place, then writes itself */
+.mx-note{margin:22px 0 0;max-width:330px;padding:16px 18px 14px;border-radius:20px;color:#4A1F1B;
+  background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid rgba(74,31,27,.18);box-shadow:0 14px 34px rgba(74,31,27,.10);transform-origin:0 0;
+  animation:mx-note 1.3s cubic-bezier(.16,1,.3,1) both}
+.mx-note.mx-dark{color:#FDF7E4;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);box-shadow:0 14px 34px rgba(0,0,0,.18)}
+@keyframes mx-note{from{opacity:0;transform:translate(10%,18%) scale(1.35);filter:blur(10px);border-radius:34px}60%{filter:blur(0)}to{opacity:1;transform:none;filter:none;border-radius:20px}}
+.mx-note q{display:block;quotes:none;font-family:Prompt,sans-serif;font-size:15px;line-height:1.6;font-weight:400}
+.mx-note q::before{content:"“";font-family:'Inter Tight',serif;font-size:30px;line-height:0;vertical-align:-.32em;margin-right:4px;color:#C8664F}
+.mx-dark q::before{color:#E3B341}
+.mx-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
 .mx-w>span{display:inline-block;animation:mx-word .7s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d)}
 @keyframes mx-word{from{transform:translateY(105%);opacity:0;filter:blur(4px)}to{transform:none;opacity:1;filter:none}}
-.mx-who{display:flex;align-items:center;gap:10px;margin-top:12px;animation:mx-fade .8s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d)}
+.mx-who{display:flex;align-items:center;gap:10px;margin:12px 0 0;animation:mx-fade .8s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d)}
 .mx-who b{width:28px;height:28px;border-radius:50%;background:#E3B341;color:#4A1F1B;font:600 11px 'Inter Tight',sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
-.mx-who span{font-size:12px;line-height:1.35;opacity:.92}
-.mx-who svg{margin-left:auto;width:18px;height:18px;fill:#FFFDF6;animation:mx-heart .9s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--d) + .35s)}
-@keyframes mx-heart{0%{transform:scale(0)}60%{transform:scale(1.35);fill:#EBC3B8}100%{transform:scale(1)}}
-@media (max-width:420px){.mx-glass{left:12px;right:32px;bottom:32px;padding:13px 14px 12px}.mx-glass q{font-size:13px}}
+.mx-who span{font-size:12px;line-height:1.35;opacity:.85}
+.mx-who svg{margin-left:auto;width:18px;height:18px;fill:#C8664F;animation:mx-heart .9s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--d) + .35s)}
+.mx-dark .mx-who svg{fill:#EBC3B8}
+@keyframes mx-heart{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
 
-/* on phones the photo sits below the fold: hold its animation until it scrolls into view */
-#top{overflow-x:clip}
+/* hold a note's animation until it scrolls into view */
+html,body{overflow-x:clip}
 .mx-hold,.mx-hold *{animation-play-state:paused!important}
 
 /* moving ribbon under the hero */
@@ -116,7 +119,7 @@ a[href^="#"]:active,a[href^="mailto"]:active,a[href^="tel"]:active{transform:sca
 @keyframes mx-eq{0%,100%{height:5px}50%{height:18px}}
 
 @media (prefers-reduced-motion: reduce){
-  .mx-ch,.mx-fade,.mx-frame img,.mx-glass,.mx-w>span,.mx-who,.mx-who svg,.mx-eyebrow,.mx-pill,.mx-photo,.mx-block,.mx-badge,.mx-float-a,.mx-float-b,.mx-track,.mx-sound .mx-bars i{animation:none!important}
+  .mx-ch,.mx-fade,.mx-frame img,.mx-note,.mx-w>span,.mx-who,.mx-who svg,.mx-eyebrow,.mx-pill,.mx-photo,.mx-block,.mx-badge,.mx-float-a,.mx-float-b,.mx-track,.mx-sound .mx-bars i{animation:none!important}
   .mx-rv,.mx-rv-img{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}
   .mx-cursor,.mx-ripple{display:none}
   .mx-float-b{transform:rotate(45deg)}

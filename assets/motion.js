@@ -4,6 +4,32 @@
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   var root = document.documentElement;
 
+  // ---------- words that write themselves ----------
+  // Thai has no spaces between words, so let the browser find the breaks. "|" marks a line break.
+  function writeWords(text, t0, step) {
+    var parts = window.Intl && Intl.Segmenter
+      ? Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(text), function (x) { return x.segment; })
+      : text.split(/(\s+)/);
+    var k = 0;
+    var html = parts.map(function (w) {
+      if (w === '|') return '<br>';
+      if (/^\s+$/.test(w)) return w;
+      return '<span class="mx-w" aria-hidden="true"><span style="--d:' + (t0 + (k++) * step).toFixed(2) + 's">' + w + '</span></span>';
+    }).join('');
+    return { html: html, end: t0 + k * step };
+  }
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.5h2c.7-1.3 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+  // a frosted note that lands, shrinks into place and writes itself once it scrolls into view
+  function note(text, role, dark) {
+    var w = writeWords(text, 0.75, 0.09);
+    var el = document.createElement('div');
+    el.className = 'mx-note mx-hold' + (dark ? ' mx-dark' : '');
+    el.setAttribute('aria-label', text.replace('|', ' ') + ' — Preeyanun Inta, ' + role);
+    el.innerHTML = '<q>' + w.html + '</q><div class="mx-who" style="--d:' + (w.end + 0.15).toFixed(2) + 's"><b>PI</b>' +
+      '<span>Preeyanun Inta<br>' + role + '</span>' + HEART + '</div>';
+    return el;
+  }
+
   // ---------- hero intro ----------
   var hero = document.getElementById('top');
   var h1 = hero && hero.querySelector('h1');
@@ -24,7 +50,7 @@
     if (kids[0]) kids[0].classList.add('mx-eyebrow');
     var pills = kids[2] ? kids[2].children : [];
     Array.prototype.forEach.call(pills, function (p, i) { p.classList.add('mx-pill'); p.style.setProperty('--d', (900 + i * 80) + 'ms'); });
-    if (kids[3]) { kids[3].classList.add('mx-fade'); kids[3].style.setProperty('--d', '1150ms'); }
+    if (kids[3]) { kids[3].setAttribute('aria-label', kids[3].textContent); kids[3].innerHTML = writeWords(kids[3].textContent, 1.15, 0.05).html; }
     if (kids[4]) { kids[4].classList.add('mx-fade'); kids[4].style.setProperty('--d', '1300ms'); }
     var shapes = hero.querySelectorAll('[aria-hidden="true"][style*="position: absolute"]');
     if (shapes[0]) shapes[0].classList.add('mx-block');
@@ -39,35 +65,8 @@
       frame.appendChild(photo);
       var badge = frame.nextElementSibling;
       if (badge) badge.style.display = 'none';
-      // glass note, written word by word
-      var quote = 'ทุกภาพมีเรื่องเล่า — หน้าที่ของฉัน|คือเล่าให้ถึงคนดู'; // | marks the line break
-      // Thai has no spaces between words, so let the browser find word breaks
-      var parts = window.Intl && Intl.Segmenter
-        ? Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(quote), function (x) { return x.segment; })
-        : quote.split(/(\s+)/);
-      var t = 2.05, k = 0, step = 0.11;
-      var html = parts.map(function (w) {
-        if (w === '|') return '<br>';
-        if (/^\s+$/.test(w)) return w;
-        return '<span class="mx-w"><span style="--d:' + (t + (k++) * step).toFixed(2) + 's">' + w + '</span></span>';
-      }).join('');
-      var words = { length: k };
-      var glass = document.createElement('div');
-      glass.className = 'mx-glass';
-      glass.innerHTML = '<q>' + html + '</q>' +
-        '<div class="mx-who" style="--d:' + (t + words.length * step + 0.15).toFixed(2) + 's"><b>PI</b>' +
-        '<span>Preeyanun Inta<br>Bangkok, Thailand</span>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.5h2c.7-1.3 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>';
-      frame.parentNode.appendChild(glass);
+      if (badge) { badge.style.display = ''; badge.classList.add('mx-badge'); }
       photo = frame;
-      var stage = frame.parentNode;
-      if ('IntersectionObserver' in window && stage.getBoundingClientRect().top > window.innerHeight * 0.6) {
-        stage.classList.add('mx-hold');
-        var hold = new IntersectionObserver(function (es) {
-          if (es[0].isIntersecting) { stage.classList.remove('mx-hold'); hold.disconnect(); }
-        }, { threshold: 0.35 });
-        hold.observe(stage);
-      }
     }
     // gentle parallax: shapes drift against the mouse, at different depths
     if (finePointer.matches && !reduce.matches) {
@@ -83,6 +82,29 @@
       });
     }
   }
+
+  // ---------- self-written notes beside each section's heading ----------
+  var NOTES = {
+    overview:   ['ทุกภาพมีเรื่องเล่า —|หน้าที่ของฉันคือเล่าให้ถึงคนดู', 'Content Creator'],
+    video:      ['ตัดต่อให้คนดูรู้สึกเหมือน|ได้อยู่ในวันนั้นด้วยกัน', 'Video Editor'],
+    photo:      ['รอยยิ้มที่จริงที่สุด|มักเกิดตอนไม่มีใครตั้งท่า', 'Photographer'],
+    content:    ['เขียนให้คนอ่านจนจบ|แล้วอยากรู้จักแบรนด์มากขึ้น', 'Content Creator'],
+    event:      ['งานดี ๆ เริ่มจากหลังเวที —|ทุกคิวต้องพร้อมก่อนไฟจะเปิด', 'Event Production'],
+    experience: ['ทุกที่ที่ทำงานสอนวิธีเล่าเรื่อง|ให้ตรงใจคนดูมากขึ้น', 'Corporate Communications'],
+    contact:    ['มีเรื่องอยากเล่า? —|ทักมาคุยกันได้เลย', 'Bangkok, Thailand']
+  };
+  var dark = { video: 1, event: 1, contact: 1 };
+  var noteIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('mx-hold'); noteIO.unobserve(e.target); } });
+  }, { threshold: 0.6 }) : null;
+  Object.keys(NOTES).forEach(function (id) {
+    var h2 = document.querySelector('#' + id + ' h2');
+    if (!h2) return;
+    var n = note(NOTES[id][0], NOTES[id][1], dark[id]);
+    if (id === 'contact') { n.style.margin = '0'; h2.insertAdjacentElement('afterend', n); }
+    else h2.parentElement.appendChild(n);
+    if (noteIO) noteIO.observe(n); else n.classList.remove('mx-hold');
+  });
 
   // ---------- moving ribbon ----------
   var overview = document.getElementById('overview');
