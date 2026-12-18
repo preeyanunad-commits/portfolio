@@ -100,8 +100,70 @@
     if (noteIO) noteIO.observe(n); else n.classList.remove('mx-hold');
   });
 
+  // ---------- premium layer: flowing mesh gradient, glowing buttons, rolling skills ----------
+  function mesh(section, dark) {
+    if (!section) return;
+    var m = document.createElement('div');
+    m.className = 'mx-mesh' + (dark ? ' mx-mesh-dark' : '');
+    m.setAttribute('aria-hidden', 'true');
+    m.innerHTML = '<i></i><i></i><i></i><i></i>';
+    section.classList.add('mx-has-mesh');
+    section.insertBefore(m, section.firstChild);
+  }
+  mesh(document.getElementById('top'));
+  mesh(document.getElementById('contact'), true);
+
+  var glowBtns = document.querySelectorAll('#top a[href="#video"], header a[href="#contact"]');
+  Array.prototype.forEach.call(glowBtns, function (a) { a.classList.add('mx-glow'); });
+
+  var SKILLS = [
+    ['Content Creation', 'p-community.jpg'], ['Photography', 'she-2.jpg'], ['Video Editing', 'p-teams.jpg'],
+    ['Event Production', 'forum-live.jpg'], ['Storytelling', 'she-1.jpg'], ['Live Production', 'bts-4.jpg'],
+    ['Behind the Scenes', 'bts-3.jpg'], ['Copywriting', 'p-alumni.jpg'], ['Graphic Design', 'forum-poster.jpg'],
+    ['Corporate Comms', 'bts-2.jpg']
+  ];
+  var ov = document.getElementById('overview');
+  if (ov) {
+    var sk = document.createElement('section');
+    sk.className = 'mx-skills';
+    sk.setAttribute('aria-label', 'สิ่งที่ฉันทำ');
+    var pics = SKILLS.map(function (k, i) { return '<img src="assets/' + k[1] + '" alt="" loading="lazy"' + (i ? '' : ' class="on"') + '>'; }).join('');
+    var list = SKILLS.concat(SKILLS).map(function (k) { return '<li>' + k[0] + '</li>'; }).join('');
+    sk.innerHTML = '<div class="mx-skills-in">' +
+      '<div class="mx-skills-pic">' + pics + '<span class="mx-skills-n">01 / ' + (SKILLS.length < 10 ? '0' : '') + SKILLS.length + '</span></div>' +
+      '<div class="mx-skills-txt"><div class="mx-skills-k">What I do — สิ่งที่ฉันทำ</div>' +
+      '<div class="mx-skills-win"><ul>' + list + '</ul></div>' +
+      '<p class="mx-skills-p">เล่าเรื่องขององค์กรครบทุกขั้น — ตั้งแต่คิด ถ่าย ตัดต่อ เขียน จนถึงวันงานจริง</p></div></div>';
+    ov.parentNode.insertBefore(sk, ov);
+    var ul = sk.querySelector('ul'), lis = ul.children, imgs = sk.querySelectorAll('.mx-skills-pic img'), num = sk.querySelector('.mx-skills-n');
+    var idx = 0, ROW = 0;
+    var setActive = function (instant) {
+      ROW = lis[0].offsetHeight;
+      ul.style.transition = instant ? 'none' : '';
+      ul.style.transform = 'translateY(' + (-(idx) * ROW + ROW * 2) + 'px)';
+      Array.prototype.forEach.call(lis, function (li, i) { li.classList.toggle('on', i === idx); li.classList.toggle('near', Math.abs(i - idx) === 1); });
+      var k = idx % SKILLS.length;
+      Array.prototype.forEach.call(imgs, function (im, i) { im.classList.toggle('on', i === k); });
+      num.textContent = (k + 1 < 10 ? '0' : '') + (k + 1) + ' / ' + (SKILLS.length < 10 ? '0' : '') + SKILLS.length;
+    };
+    setActive(true);
+    window.addEventListener('resize', function () { setActive(true); });
+    if (!reduce.matches) {
+      var visible = false;
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: 0.2 }).observe(sk);
+      setInterval(function () {
+        if (!visible || document.hidden) return;
+        idx++;
+        setActive(false);
+        if (idx === SKILLS.length) {               // second copy reached: jump back without a visible jump
+          setTimeout(function () { idx = 0; setActive(true); }, 750);
+        }
+      }, 1700);
+    }
+  }
+
   // ---------- moving ribbon ----------
-  var overview = document.getElementById('overview');
+  var overview = document.getElementById('contact');
   if (overview) {
     var words = ['Content Creator', 'Photographer', 'Video Editor', 'Event Production', 'Storytelling', 'Corporate Communications'];
     var spans = words.concat(words).concat(words).concat(words).map(function (w) { return '<span>' + w + '</span>'; }).join('');
