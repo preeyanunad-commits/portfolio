@@ -248,7 +248,8 @@
       if (el.closest('figure') && el.tagName !== 'FIGURE') return;
       var sibs = Array.prototype.indexOf.call(el.parentElement.children, el);
       el.style.setProperty('--d', Math.min(sibs, 6) * 90 + 'ms');
-      el.classList.add(el.tagName === 'IMG' ? 'mx-rv-img' : el.tagName === 'H2' ? 'mx-rv-h' : 'mx-rv');
+      if (el.tagName === 'H2') { el.innerHTML = '<span class="mx-hin">' + el.innerHTML + '</span>'; el.classList.add('mx-rv-h'); }
+      else el.classList.add(el.tagName === 'IMG' ? 'mx-rv-img' : 'mx-rv');
       io.observe(el);
     });
   }
